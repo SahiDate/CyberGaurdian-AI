@@ -184,9 +184,41 @@ If you did not request this code, please secure your account.
     return subject, plain_text, html_body
 
 
+def _send_via_brevo(api_key: str, to_email: str, otp: str, purpose: str) -> tuple[bool, str]:
+    """
+    Sends the OTP email through Brevo's HTTPS API, for hosts that block outbound SMTP.
+    """
+    sender = os.environ.get('BREVO_SENDER_EMAIL', '').strip()
+    subject, plain_text, html_body = _build_otp_email_content(otp, purpose)
+    try:
+        response = requests.post(
+            'https://api.brevo.com/v3/smtp/email',
+            headers={'api-key': api_key, 'accept': 'application/json'},
+            json={
+                'sender': {'name': 'CyberGuardian Security', 'email': sender},
+                'to': [{'email': to_email}],
+                'subject': subject,
+                'textContent': plain_text,
+                'htmlContent': html_body,
+            },
+            timeout=12,
+        )
+        if response.status_code == 201:
+            sys.stdout.write(f"  [EMAIL SENT] Delivered OTP to {to_email} via Brevo\n")
+            sys.stdout.flush()
+            return True, "Email delivered successfully to inbox."
+        error = f"{response.status_code}: {response.text}"
+    except requests.RequestException as err:
+        error = str(err)
+
+    sys.stdout.write(f"  [EMAIL WARNING] Brevo delivery failed: {error}\n")
+    sys.stdout.flush()
+    return False, error
+
+
 def send_email_otp(to_email: str, otp: str, purpose: str) -> tuple[bool, str]:
     """
-    Sends the OTP email via SMTP.
+    Sends the OTP email via Brevo if BREVO_API_KEY is set, otherwise via SMTP.
     """
     if not to_email or '@' not in to_email:
         return False, "Invalid email address."
@@ -200,6 +232,10 @@ def send_email_otp(to_email: str, otp: str, purpose: str) -> tuple[bool, str]:
                 load_dotenv(p, override=True)
     except Exception:
         pass
+
+    brevo_key = os.environ.get('BREVO_API_KEY', '').strip()
+    if brevo_key:
+        return _send_via_brevo(brevo_key, to_email, otp, purpose)
 
     email_user = os.environ.get('EMAIL_HOST_USER', getattr(settings, 'EMAIL_HOST_USER', '')).strip()
     email_pass = os.environ.get('EMAIL_HOST_PASSWORD', getattr(settings, 'EMAIL_HOST_PASSWORD', '')).strip()
