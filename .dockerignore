@@ -5,7 +5,10 @@ backend/venv
 node_modules
 frontend/node_modules
 frontend/dist
-ai_model
+# Exclude multi-GB GGUF weights and LoRA adapters, but keep Modelfiles for ollama/Dockerfile
+ai_model/Adapters
+ai_model/Scripts
+ai_model/CustomModel/*.gguf
 backend/db.sqlite3
 *.sqlite3
 *.pyc

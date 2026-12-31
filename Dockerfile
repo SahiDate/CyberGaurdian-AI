@@ -47,5 +47,6 @@ RUN DJANGO_DEBUG=False DATABASE_URL=sqlite:///tmp/collectstatic.db \
 
 EXPOSE 8000
 
-# Migrations run at startup against the real DATABASE_URL, then gunicorn serves
-CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn cyberguardian.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 120"]
+# Migrations run at startup against the real DATABASE_URL, then gunicorn serves.
+# Higher timeout (180s) accommodates two-stage Ollama AI inference over private network.
+CMD ["sh", "-c", "python manage.py migrate --noinput && gunicorn cyberguardian.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 180 --graceful-timeout 30"]
