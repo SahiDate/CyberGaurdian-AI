@@ -201,11 +201,13 @@ if DEBUG:
     CORS_ALLOW_ALL_ORIGINS = True
 else:
     CORS_ALLOW_ALL_ORIGINS = False
+    # Railway provides a bare hostname; CORS origins need the scheme
+    _railway_domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN', '')
     CORS_ALLOWED_ORIGINS = [
         h for h in [
             'https://guardianai.tech',
             'https://www.guardianai.tech',
-            os.environ.get('RAILWAY_PUBLIC_DOMAIN', ''),
+            f'https://{_railway_domain}' if _railway_domain else '',
         ] if h
     ]
     # Also accept any *.railway.app subdomain automatically
