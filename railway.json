@@ -5,7 +5,7 @@
     "dockerfilePath": "Dockerfile"
   },
   "deploy": {
-    "startCommand": "sh -c \"cd /app/backend && python manage.py migrate --noinput && gunicorn cyberguardian.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 180 --graceful-timeout 30\"",
+    "startCommand": "sh -c \"cd /app/backend && python manage.py migrate --noinput && python manage.py ensure_admin && gunicorn cyberguardian.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --threads 4 --timeout 180 --graceful-timeout 30\"",
     "healthcheckPath": "/api/health/",
     "healthcheckTimeout": 60,
     "restartPolicyType": "ON_FAILURE",
